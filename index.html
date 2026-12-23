@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Family Game Show</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<style>
+:root{
+  --red:#c8102e; --red-dark:#7d0a1d; --green:#0f7a3d; --green-dark:#07391f;
+  --gold:#ffd25a; --snow:#fffaf0; --night:#071329; --panel:rgba(8,24,48,.82);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{
+  font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--snow);
+  background:radial-gradient(ellipse at 50% -10%,#1d4a80 0%,var(--night) 55%,#030813 100%) fixed;
+  overflow-x:hidden;
+}
+h1,h2,.serif{font-family:Georgia,"Times New Roman",serif}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+
+/* fairy lights */
+.lights{display:flex;justify-content:space-around;height:22px;border-top:2px solid #23412f;overflow:hidden;flex:none}
+.lights i{width:11px;height:16px;border-radius:50%;margin-top:-1px;background:var(--c);box-shadow:0 0 12px 3px var(--c);animation:twinkle 1.6s infinite alternate;animation-delay:var(--d)}
+@keyframes twinkle{from{opacity:1}to{opacity:.3}}
+
+.screen{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.title{
+  text-align:center;color:var(--gold);letter-spacing:.02em;line-height:1.1;
+  text-shadow:0 3px 0 var(--red-dark),0 0 30px rgba(255,210,90,.45);
+}
+
+button{
+  font:inherit;font-weight:bold;cursor:pointer;border:2px solid rgba(255,255,255,.25);border-radius:999px;
+  padding:.65em 1.3em;color:var(--snow);background:#24395c;transition:transform .1s,filter .15s;
+}
+button:hover:not(:disabled){filter:brightness(1.18)}
+button:active:not(:disabled){transform:scale(.96)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+.btn-green{background:linear-gradient(#1aa557,var(--green))}
+.btn-red{background:linear-gradient(#e3263f,#9d0c23)}
+.btn-gold{background:linear-gradient(#ffe08a,#e8a920);color:#3a2400;border-color:#fff1c2}
+.tools{position:fixed;top:30px;right:10px;display:flex;gap:6px;z-index:60}
+.tools button{padding:.35em .8em;font-size:.95rem;background:rgba(10,25,50,.8)}
+
+/* ---------- setup ---------- */
+#setup .wrap{width:min(1100px,100%);margin:auto;padding:56px 16px 32px}
+#setup h1{font-size:clamp(1.7rem,4.2vw,3.2rem)}
+.sub{text-align:center;opacity:.85;margin:8px 0 22px;font-size:1.1rem}
+.options{display:flex;flex-wrap:wrap;justify-content:center;gap:24px;margin-bottom:22px;align-items:center}
+.seg{display:flex;gap:6px;align-items:center}
+.seg button[aria-pressed="true"]{background:var(--gold);color:#3a2400}
+input[type=text],input[type=number]{
+  font:inherit;font-size:1.15rem;padding:.5em .7em;border-radius:10px;border:2px solid #7d93b8;background:var(--snow);color:#142340;
+}
+#points{width:6em;text-align:center}
+.team-forms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.team-form{background:var(--panel);border:3px solid var(--tc);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.team-form h2{font-size:1.2rem;color:var(--gold)}
+.team-form input[type=text]{width:100%;text-align:center}
+.photo-pick{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;border-radius:12px;padding:4px}
+.photo-pick input{position:absolute;opacity:0;width:1px;height:1px}
+.photo-pick .photo{width:130px;height:130px;font-size:56px}
+.photo-pick span{text-decoration:underline;font-size:.95rem}
+.photo{
+  border-radius:50%;border:5px solid var(--gold);background:var(--tc) center/cover no-repeat;
+  display:flex;align-items:center;justify-content:center;flex:none;line-height:1;
+}
+.start-row{text-align:center;margin-top:26px}
+.start-row button{font-size:1.6rem;padding:.7em 2em}
+#setupMsg{min-height:1.4em;margin-top:10px;color:var(--gold)}
+
+/* ---------- game ---------- */
+#game{height:100vh;height:100dvh;padding-bottom:8px}
+.game-head{text-align:center;padding:4px 130px 0}
+.game-head h1{font-size:clamp(1.4rem,min(3.6vw,5.5vh),3.6rem)}
+.qnum{display:inline-block;margin-top:6px;background:var(--red);border:3px solid var(--gold);border-radius:999px;padding:.15em 1.2em;font-size:clamp(1.2rem,min(3vw,4.5vh),3rem);font-weight:bold}
+.banner{
+  margin:1vh auto 0;width:min(96%,1400px);text-align:center;font-weight:bold;
+  font-size:clamp(1.3rem,min(3.4vw,5.5vh),3.4rem);padding:.25em .5em;border-radius:16px;background:var(--panel);border:2px solid rgba(255,210,90,.5);
+}
+.banner.good{background:linear-gradient(#14934d,var(--green-dark))}
+.banner.bad{background:linear-gradient(#a8112b,#500613)}
+.banner.pop{animation:pop .5s}
+@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+
+.board{flex:1;min-height:0;display:grid;gap:clamp(8px,1.6vw,28px);grid-template-columns:repeat(var(--n),minmax(0,1fr));padding:2vh clamp(8px,2vw,32px);align-items:stretch}
+.card{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:1vh;min-height:0;
+  background:linear-gradient(180deg,var(--panel),rgba(4,12,26,.92));border:4px solid var(--tc);border-radius:24px;padding:2.5vh 8px 1.5vh;
+  transition:transform .35s,box-shadow .35s,opacity .35s;
+}
+.card .photo{width:min(19vw,28vh);height:min(19vw,28vh);font-size:min(9vw,13vh)}
+.card .name{font-size:clamp(1.1rem,min(2.8vw,4.6vh),2.8rem);font-weight:bold;text-align:center;overflow-wrap:anywhere;line-height:1.1;max-width:100%}
+.card .score{font-family:Georgia,serif;font-size:clamp(2.4rem,min(7vw,13vh),8rem);color:var(--gold);line-height:1;text-shadow:0 0 24px rgba(255,210,90,.5)}
+.card.active{border-color:var(--gold);transform:translateY(-6px);animation:glow 1.2s infinite alternate}
+.card.out{opacity:.45;filter:grayscale(.7)}
+.card.won{border-color:#5dff9d;box-shadow:0 0 45px 10px rgba(93,255,157,.55)}
+.card.bump .score{animation:bump .7s}
+@keyframes glow{from{box-shadow:0 0 14px 3px rgba(255,210,90,.45)}to{box-shadow:0 0 44px 14px rgba(255,210,90,.8)}}
+@keyframes bump{40%{transform:scale(1.5);color:#fff}}
+.badge{position:absolute;top:-14px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--gold);color:#3a2400;font-weight:bold;border-radius:999px;padding:.1em .9em;font-size:clamp(.75rem,1.4vw,1.3rem)}
+
+.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 8px;font-size:clamp(.95rem,min(1.5vw,2.4vh),1.4rem);flex:none}
+.controls .main{font-size:1.25em;min-width:9em}
+
+/* ---------- end / results ---------- */
+.center{margin:auto;text-align:center;padding:40px 16px;width:min(1100px,100%)}
+.center h1{font-size:clamp(2.2rem,min(7vw,10vh),6rem)}
+.big-emoji{font-size:clamp(4rem,18vh,10rem);animation:wobble 1.4s infinite ease-in-out}
+@keyframes wobble{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:24px;font-size:1.15rem}
+.winners{display:flex;flex-wrap:wrap;justify-content:center;gap:28px;margin:1.5vh 0}
+.winner{display:flex;flex-direction:column;align-items:center;gap:8px;animation:pop .8s}
+.winner .photo{width:clamp(100px,22vh,280px);height:clamp(100px,22vh,280px);font-size:clamp(48px,10vh,130px);box-shadow:0 0 60px 12px rgba(255,210,90,.6)}
+.winner .crown{font-size:clamp(2.5rem,7vh,5rem);margin-bottom:-3vh;z-index:1}
+.winner strong{font-size:clamp(1.4rem,4.5vh,3rem)}
+#results .center{padding:28px 16px 12px;width:min(1600px,100%)}
+.winner strong{max-width:min(360px,80vw);overflow-wrap:anywhere}
+#results h1{font-size:clamp(1.9rem,min(4.6vw,7vh),5rem)}
+#results .row{margin-top:1.5vh;font-size:1rem}
+.ranking{list-style:none;width:min(800px,100%);margin:0 auto;display:flex;flex-direction:column;gap:.8vh}
+.ranking li{display:grid;grid-template-columns:2.6em auto 1fr auto;gap:14px;align-items:center;text-align:left;background:var(--panel);border:3px solid var(--tc);border-radius:16px;padding:.4vh 18px;font-size:clamp(1rem,2.5vh,1.8rem)}
+.ranking .photo{width:1.8em;height:1.8em;border-width:3px}
+.ranking b{color:var(--gold)}
+.ranking .nm{overflow-wrap:anywhere}
+
+dialog{margin:auto;border:3px solid var(--gold);border-radius:18px;background:#0c1d3a;color:var(--snow);padding:24px;max-width:min(440px,92vw);text-align:center;font-size:1.2rem}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+
+/* phones and narrow windows: allow scrolling, keep controls reachable */
+@media (max-width:700px),(max-height:480px){
+  #game{height:auto}
+  .game-head{padding:36px 8px 0}
+  .board{grid-template-columns:repeat(2,minmax(0,1fr));flex:1 0 auto}
+  .card .photo{width:90px;height:90px;font-size:44px}
+  .card .score{font-size:2.8rem}
+  .controls{position:sticky;bottom:0;background:rgba(3,8,19,.95);padding:8px}
+  .controls .main{flex:1 1 30%;min-width:0;font-size:1em;padding:.5em .4em}
+  .controls button:not(.main){padding:.35em 1em}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<div class="tools">
+  <button id="soundBtn" type="button" title="Sound on/off">🔊</button>
+  <button id="fsBtn" type="button" title="Full screen (F)">⛶ Full screen</button>
+</div>
+
+<!-- Setup -->
+<section id="setup" class="screen">
+  <div class="lights"></div>
+  <div class="wrap">
+    <h1 class="title">🎄 Christmas Family Game Show 🎄</h1>
+    <p class="sub">Set up your teams, then start the show!</p>
+    <form id="setupForm">
+      <div class="options">
+        <div class="seg" role="group" aria-label="Number of teams">
+          <span>Teams:&nbsp;</span>
+          <button type="button" data-count="3">3</button>
+          <button type="button" data-count="4">4</button>
+        </div>
+        <label>Points per correct answer:&nbsp;
+          <input id="points" type="number" min="1" max="1000" step="1" value="10" required>
+        </label>
+      </div>
+      <div class="team-forms" id="teamForms"></div>
+      <div class="start-row">
+        <button type="submit" class="btn-gold">🎅 Start the Competition</button>
+        <p id="setupMsg" role="status"></p>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- Game -->
+<section id="game" class="screen" hidden>
+  <div class="lights"></div>
+  <header class="game-head">
+    <h1 class="title">🎄 Christmas Family Game Show 🎄</h1>
+    <div class="qnum" id="qnum"></div>
+  </header>
+  <div class="banner" id="banner" role="status"></div>
+  <div class="board" id="board"></div>
+  <nav class="controls" aria-label="Presenter controls">
+    <button type="button" class="btn-green main" id="correctBtn" title="Shortcut: C">✔ Correct Answer</button>
+    <button type="button" class="btn-red main" id="wrongBtn" title="Shortcut: W">✖ Wrong / Pass</button>
+    <button type="button" class="btn-gold main" id="nextBtn" title="Shortcut: N">➜ Next Question</button>
+    <button type="button" id="undoBtn" title="Shortcut: U">↶ Undo</button>
+    <button type="button" id="endBtn">🏁 End Game</button>
+  </nav>
+</section>
+
+<!-- Game ended, results not yet revealed -->
+<section id="ended" class="screen" hidden>
+  <div class="lights"></div>
+  <div class="center">
+    <div class="big-emoji">🎁</div>
+    <h1 class="title">That's a wrap!</h1>
+    <p class="sub">The competition has ended. Who will be crowned champions?</p>
+    <div class="row">
+      <button type="button" class="btn-gold" id="revealBtn">🏆 Display Final Results</button>
+      <button type="button" id="resumeBtn">↶ Back to the game</button>
+    </div>
+  </div>
+</section>
+
+<!-- Results -->
+<section id="results" class="screen" hidden>
+  <div class="lights"></div>
+  <div class="center">
+    <h1 class="title" id="resultTitle"></h1>
+    <div class="winners" id="winners"></div>
+    <ol class="ranking" id="ranking"></ol>
+    <div class="row">
+      <button type="button" id="resume2Btn">↶ Back to the game</button>
+      <button type="button" class="btn-green" id="rematchBtn">🔁 Play again (same teams)</button>
+      <button type="button" class="btn-red" id="newBtn">🆕 New teams</button>
+    </div>
+  </div>
+</section>
+
+<dialog id="confirmDlg">
+  <form method="dialog">
+    <p id="confirmText"></p>
+    <div class="row">
+      <button value="no" autofocus>Cancel</button>
+      <button value="yes" class="btn-red">Yes</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const COLORS = ["#c8102e", "#0f7a3d", "#1565c0", "#7b2cbf"];
+const EMOJI = ["🎅", "🎄", "⛄", "🦌"];
+const DEFAULT_NAMES = ["Santa's Helpers", "The Elves", "Snow Squad", "Reindeer Crew"];
+const STORE = "xmas-game-show-v1";
+
+/* ---------- state ---------- */
+let setup = { count: 4, points: 10, teams: DEFAULT_NAMES.map(() => ({ name: "", photo: "" })) };
+let game = null;      // {question, tried, winner, over, scores}
+let screen = "setup"; // setup | game | ended | results
+let history = [];     // earlier copies of `game`, for Undo
+let soundOn = true;
+
+function save() {
+  try {
+    localStorage.setItem(STORE, JSON.stringify({ setup, game, screen, history, soundOn }));
+  } catch (e) {
+    $("setupMsg").textContent = "Note: this browser can't save progress, so don't refresh during the game.";
+  }
+}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE));
+    if (!s || !s.setup) return;
+    ({ setup, game, screen, history, soundOn } = s);
+  } catch (e) { /* start fresh */ }
+}
+
+const count = () => setup.count;
+const teamName = i => setup.teams[i].name.trim() || DEFAULT_NAMES[i];
+// Question 1 starts with team 1, question 2 with team 2, and so on.
+const starter = () => (game.question - 1) % count();
+const current = () => (starter() + game.tried) % count();
+
+function newGame() {
+  game = { question: 1, tried: 0, winner: null, over: false, scores: Array(count()).fill(0) };
+  history = [];
+}
+
+/* ---------- actions ---------- */
+function commit(change) {
+  history.push(JSON.stringify(game));
+  if (history.length > 500) history.shift();
+  change();
+  save();
+  render();
+}
+function correct() {
+  if (game.over) return;
+  const t = current();
+  commit(() => { game.scores[t] += setup.points; game.winner = t; game.over = true; });
+  bump(t);
+  chime([523, 659, 784, 1047]);
+  burst(90);
+}
+function wrong() {
+  if (game.over) return;
+  commit(() => { game.tried++; if (game.tried >= count()) game.over = true; });
+  chime([220, 165], "sawtooth");
+}
+function next() {
+  // Only once the question is settled, so a stray key press can't skip it.
+  if (!game.over) return;
+  commit(() => { game.question++; game.tried = 0; game.winner = null; game.over = false; });
+}
+function undo() {
+  if (!history.length) return;
+  game = JSON.parse(history.pop());
+  save();
+  render();
+}
+
+/* ---------- rendering ---------- */
+function photoEl(i, extra = "") {
+  const d = document.createElement("div");
+  d.className = "photo " + extra;
+  d.style.setProperty("--tc", COLORS[i]);
+  if (setup.teams[i].photo) d.style.backgroundImage = `url("${setup.teams[i].photo}")`;
+  else d.textContent = EMOJI[i];
+  return d;
+}
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function show(name) {
+  screen = name;
+  for (const id of ["setup", "game", "ended", "results"]) $(id).hidden = id !== name;
+  window.scrollTo(0, 0);
+  save();
+  render();
+}
+function render() {
+  if (screen === "game") renderGame();
+  else if (screen === "results") renderResults();
+}
+
+function renderSetup() {
+  document.querySelectorAll("[data-count]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.count === setup.count));
+  $("points").value = setup.points;
+  const box = $("teamForms");
+  box.textContent = "";
+  for (let i = 0; i < setup.count; i++) {
+    const card = el("div", "team-form");
+    card.style.setProperty("--tc", COLORS[i]);
+    const name = el("input");
+    Object.assign(name, { type: "text", maxLength: 30, placeholder: DEFAULT_NAMES[i], value: setup.teams[i].name });
+    name.setAttribute("aria-label", `Team ${i + 1} name`);
+    name.addEventListener("input", () => { setup.teams[i].name = name.value; save(); });
+    const pick = el("label", "photo-pick");
+    const file = el("input");
+    file.type = "file";
+    file.accept = "image/*";
+    file.addEventListener("change", () => file.files[0] && loadPhoto(i, file.files[0]));
+    pick.append(file, photoEl(i), el("span", "", setup.teams[i].photo ? "Change photo" : "📷 Upload team photo"));
+    card.append(el("h2", "", `Team ${i + 1}`), pick, name);
+    box.append(card);
+  }
+}
+
+// Shrink photos so they load fast and fit in browser storage.
+function loadPhoto(i, file) {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    const side = Math.min(img.width, img.height), size = Math.min(side, 600);
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    // Centre crop; bias slightly upwards on tall photos so heads stay in.
+    c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 3, side, side, 0, 0, size, size);
+    setup.teams[i].photo = c.toDataURL("image/jpeg", 0.85);
+    URL.revokeObjectURL(url);
+    $("setupMsg").textContent = "";
+    renderSetup();
+    save();
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    $("setupMsg").textContent = "That file couldn't be read as a picture. Please try a JPG or PNG.";
+  };
+  img.src = url;
+}
+
+function renderGame() {
+  const board = $("board");
+  if (board.children.length !== count()) buildBoard();
+  const turn = current();
+  [...board.children].forEach((card, i) => {
+    const active = !game.over && i === turn;
+    // Teams that have already had a go at this question.
+    const out = ((i - starter() + count()) % count()) < game.tried;
+    card.classList.toggle("active", active);
+    card.classList.toggle("out", out);
+    card.classList.toggle("won", game.winner === i);
+    card.querySelector(".score").textContent = game.scores[i];
+    const badge = card.querySelector(".badge");
+    badge.textContent = active ? "★ ANSWERING ★" : game.winner === i ? `+${setup.points} 🎉` : out ? "✖ Passed" : "";
+    badge.hidden = !badge.textContent;
+  });
+  $("qnum").textContent = `Question ${game.question}`;
+
+  const banner = $("banner");
+  let text, cls = "banner";
+  if (game.winner !== null) { text = `🎉 Correct! ${teamName(game.winner)} wins ${setup.points} points!`; cls += " good"; }
+  else if (game.over) { text = "❄ No points this time: nobody got it!"; cls += " bad"; }
+  else text = game.tried ? `Passed to ${teamName(turn)}!` : `${teamName(turn)}, it's your question!`;
+  if (banner.textContent !== text) {
+    banner.textContent = text;
+    banner.className = cls;
+    void banner.offsetWidth; // restart the animation
+    banner.classList.add("pop");
+  }
+  $("correctBtn").disabled = $("wrongBtn").disabled = game.over;
+  $("nextBtn").disabled = !game.over;
+  $("undoBtn").disabled = !history.length;
+}
+
+function buildBoard() {
+  const board = $("board");
+  board.textContent = "";
+  board.style.setProperty("--n", count());
+  for (let i = 0; i < count(); i++) {
+    const card = el("article", "card");
+    card.style.setProperty("--tc", COLORS[i]);
+    card.append(el("div", "badge"), photoEl(i), el("div", "name", teamName(i)), el("div", "score", "0"));
+    board.append(card);
+  }
+}
+function bump(i) {
+  const card = $("board").children[i];
+  card.classList.remove("bump");
+  void card.offsetWidth;
+  card.classList.add("bump");
+}
+
+// Standard competition ranking: tied teams share a place (1, 1, 3, 4).
+function standings() {
+  return game.scores
+    .map((score, i) => ({ i, score, place: 1 + game.scores.filter(s => s > score).length }))
+    .sort((a, b) => a.place - b.place || a.i - b.i);
+}
+function renderResults() {
+  const rank = standings();
+  const champs = rank.filter(r => r.place === 1);
+  $("resultTitle").textContent =
+    champs.length === 1 ? `🏆 ${teamName(champs[0].i)} wins! 🏆`
+    : champs.length === count() ? "🤝 It's a tie: everyone wins! 🤝"
+    : "🤝 It's a tie! Joint champions! 🤝";
+
+  const win = $("winners");
+  win.textContent = "";
+  for (const c of champs) {
+    const d = el("div", "winner");
+    d.append(el("div", "crown", "👑"), photoEl(c.i), el("strong", "", teamName(c.i)));
+    win.append(d);
+  }
+  const list = $("ranking");
+  list.textContent = "";
+  const medals = ["🥇", "🥈", "🥉"];
+  for (const r of rank) {
+    const li = el("li");
+    li.style.setProperty("--tc", COLORS[r.i]);
+    const tied = rank.filter(o => o.place === r.place).length > 1;
+    const medal = el("span", "", (medals[r.place - 1] || `${r.place}th`) + (tied ? "=" : ""));
+    li.append(medal, photoEl(r.i), el("span", "nm", teamName(r.i)), el("b", "", `${r.score} pts`));
+    list.append(li);
+  }
+}
+
+/* ---------- confirm dialog ---------- */
+function ask(text, onYes) {
+  const dlg = $("confirmDlg");
+  $("confirmText").textContent = text;
+  dlg.returnValue = "";
+  dlg.onclose = () => { if (dlg.returnValue === "yes") onYes(); };
+  dlg.showModal();
+}
+
+/* ---------- sound ---------- */
+let audio;
+function chime(notes, type = "triangle") {
+  if (!soundOn) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+    notes.forEach((f, n) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      const t = audio.currentTime + n * 0.13;
+      o.type = type;
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.18, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+      o.connect(g).connect(audio.destination);
+      o.start(t);
+      o.stop(t + 0.36);
+    });
+  } catch (e) { /* sound is optional */ }
+}
+
+/* ---------- snow and confetti ---------- */
+const canvas = $("snow"), ctx = canvas.getContext("2d");
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let flakes = [], confetti = [];
+function resize() {
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+  flakes = Array.from({ length: Math.min(140, innerWidth / 10) }, () => ({
+    x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+    r: Math.random() * 2.5 + 0.8, v: Math.random() * 0.8 + 0.3, p: Math.random() * 6.3,
+  }));
+}
+function burst(n) {
+  if (calm) return;
+  for (let i = 0; i < n; i++) confetti.push({
+    x: Math.random() * canvas.width, y: -20 - Math.random() * canvas.height * 0.4,
+    v: Math.random() * 3 + 2.5, a: Math.random() * 6.3, s: Math.random() * 8 + 6,
+    c: [...COLORS, "#ffd25a", "#fff"][i % 6],
+  });
+}
+function frame() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "rgba(255,255,255,.7)";
+  for (const f of flakes) {
+    f.y += f.v; f.p += 0.01; f.x += Math.sin(f.p) * 0.3;
+    if (f.y > canvas.height) { f.y = -4; f.x = Math.random() * canvas.width; }
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
+  }
+  confetti = confetti.filter(c => c.y < canvas.height + 20);
+  for (const c of confetti) {
+    c.y += c.v; c.a += 0.12; c.x += Math.sin(c.a) * 1.2;
+    ctx.fillStyle = c.c;
+    ctx.fillRect(c.x, c.y, c.s, c.s * Math.abs(Math.cos(c.a)));
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- wiring ---------- */
+document.querySelectorAll(".lights").forEach(l => {
+  const colors = ["#ff4d5e", "#ffd25a", "#4dff91", "#4db8ff"];
+  for (let i = 0; i < 28; i++) {
+    const b = el("i");
+    b.style.setProperty("--c", colors[i % 4]);
+    b.style.setProperty("--d", (i % 4) * 0.4 + "s");
+    l.append(b);
+  }
+});
+document.querySelectorAll("[data-count]").forEach(b => b.addEventListener("click", () => {
+  setup.count = +b.dataset.count;
+  renderSetup();
+  save();
+}));
+$("points").addEventListener("input", () => {
+  const v = Math.round(+$("points").value);
+  if (v >= 1 && v <= 1000) { setup.points = v; save(); }
+});
+$("setupForm").addEventListener("submit", e => {
+  e.preventDefault();
+  newGame();
+  $("board").textContent = "";
+  $("banner").textContent = "";
+  show("game");
+  chime([659, 659, 659, 0.01, 659, 659, 659]);
+});
+
+$("correctBtn").onclick = correct;
+$("wrongBtn").onclick = wrong;
+$("nextBtn").onclick = next;
+$("undoBtn").onclick = undo;
+$("endBtn").onclick = () => ask("End the competition?", () => show("ended"));
+$("resumeBtn").onclick = $("resume2Btn").onclick = () => show("game");
+$("revealBtn").onclick = () => {
+  show("results");
+  burst(350);
+  chime([523, 523, 659, 784, 659, 784, 1047]);
+};
+$("rematchBtn").onclick = () => ask("Start a new game with the same teams? Scores go back to zero.", () => {
+  newGame();
+  $("banner").textContent = "";
+  show("game");
+});
+$("newBtn").onclick = () => ask("Clear these teams and set up new ones?", () => {
+  setup.teams = DEFAULT_NAMES.map(() => ({ name: "", photo: "" }));
+  game = null;
+  history = [];
+  renderSetup();
+  show("setup");
+});
+
+$("soundBtn").onclick = () => {
+  soundOn = !soundOn;
+  $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+  save();
+};
+const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+function toggleFullscreen() {
+  const d = document.documentElement;
+  if (fsElement()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else (d.requestFullscreen || d.webkitRequestFullscreen).call(d);
+}
+// iPhones don't allow web pages to go full screen.
+if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $("fsBtn").hidden = true;
+$("fsBtn").onclick = toggleFullscreen;
+
+document.addEventListener("keydown", e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || $("confirmDlg").open) return;
+  if (e.target.matches("input")) return;
+  const k = e.key.toLowerCase();
+  if (k === "f" && !$("fsBtn").hidden) toggleFullscreen();
+  if (screen !== "game") return;
+  if (k === "c") correct();
+  else if (k === "w") wrong();
+  else if (k === "n") next();
+  else if (k === "u") undo();
+});
+
+load();
+$("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+addEventListener("resize", resize);
+resize();
+if (!calm) frame();
+renderSetup();
+show(game ? screen : "setup");
+</script>
+</body>
+</html>
