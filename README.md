@@ -11,8 +11,9 @@ It is a single file (`index.html`) with no installation. Double-click it to open
 3. Read your question to the team marked **Answering**, then press:
    - **Correct Answer** to give them the points.
    - **Wrong / Pass** to offer the question to the next team.
-4. Press **Next Question**. It unlocks once someone answers correctly or every team has had a go.
-5. When you're done, press **End Game**, then **Display Final Results**.
+4. For a countdown, choose a length and press **Start Timer**. It's optional. At zero it shows **Time's up!** and waits for you to decide; it doesn't pass the question by itself.
+5. Press **Next Question**. It unlocks once someone answers correctly or every team has had a go.
+6. When you're done, press **End Game**, then **Display Final Results**.
 
 Pressed the wrong button? **Undo** steps back one action at a time.
 
@@ -24,6 +25,7 @@ Question 1 starts with Team 1, question 2 with Team 2, and so on, however far th
 | W | Wrong / pass |
 | N | Next question |
 | U | Undo |
+| T | Start or stop the timer |
 | F | Full screen |
 
 ## Good to know

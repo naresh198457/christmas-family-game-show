@@ -78,6 +78,12 @@ input[type=text],input[type=number]{
 .game-head{text-align:center;padding:4px 130px 0}
 .game-head h1{font-size:clamp(1.4rem,min(3.6vw,5.5vh),3.6rem)}
 .qnum{display:inline-block;margin-top:6px;background:var(--red);border:3px solid var(--gold);border-radius:999px;padding:.15em 1.2em;font-size:clamp(1.2rem,min(3vw,4.5vh),3rem);font-weight:bold}
+.status{display:flex;justify-content:center;align-items:center;gap:14px}
+.clock{margin-top:6px;min-width:4.6em;background:var(--snow);color:#142340;border:3px solid var(--gold);border-radius:999px;padding:.15em .7em;font-size:clamp(1.2rem,min(3vw,4.5vh),3rem);font-weight:bold;font-variant-numeric:tabular-nums}
+.clock.low{background:var(--red);color:var(--snow);animation:tick 1s infinite}
+@keyframes tick{50%{transform:scale(1.12)}}
+.controls select{font:inherit;font-weight:bold;border-radius:999px;border:2px solid rgba(255,255,255,.25);background:#24395c;color:var(--snow);padding:0 .6em;cursor:pointer}
+.controls select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .banner{
   margin:1vh auto 0;width:min(96%,1400px);text-align:center;font-weight:bold;
   font-size:clamp(1.3rem,min(3.4vw,5.5vh),3.4rem);padding:.25em .5em;border-radius:16px;background:var(--panel);border:2px solid rgba(255,210,90,.5);
@@ -141,6 +147,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   .controls{position:sticky;bottom:0;background:rgba(3,8,19,.95);padding:8px}
   .controls .main{flex:1 1 30%;min-width:0;font-size:1em;padding:.5em .4em}
   .controls button:not(.main){padding:.35em 1em}
+  .controls select{min-height:2.2em}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -184,7 +191,10 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   <div class="lights"></div>
   <header class="game-head">
     <h1 class="title">🎄 Christmas Family Game Show 🎄</h1>
-    <div class="qnum" id="qnum"></div>
+    <div class="status">
+      <div class="qnum" id="qnum"></div>
+      <div class="clock" id="clock" role="timer" hidden></div>
+    </div>
   </header>
   <div class="banner" id="banner" role="status"></div>
   <div class="board" id="board"></div>
@@ -192,6 +202,16 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
     <button type="button" class="btn-green main" id="correctBtn" title="Shortcut: C">✔ Correct Answer</button>
     <button type="button" class="btn-red main" id="wrongBtn" title="Shortcut: W">✖ Wrong / Pass</button>
     <button type="button" class="btn-gold main" id="nextBtn" title="Shortcut: N">➜ Next Question</button>
+    <button type="button" id="timerBtn" title="Shortcut: T"></button>
+    <select id="seconds" aria-label="Timer length">
+      <option value="10">10 sec</option>
+      <option value="15">15 sec</option>
+      <option value="20">20 sec</option>
+      <option value="30">30 sec</option>
+      <option value="45">45 sec</option>
+      <option value="60">60 sec</option>
+      <option value="90">90 sec</option>
+    </select>
     <button type="button" id="undoBtn" title="Shortcut: U">↶ Undo</button>
     <button type="button" id="endBtn">🏁 End Game</button>
   </nav>
@@ -277,8 +297,52 @@ function newGame() {
   history = [];
 }
 
+/* ---------- optional timer ---------- */
+let timer = null; // interval id while counting down
+let endsAt = 0;
+const timerSeconds = () => setup.seconds || 30;
+
+function stopTimer() {
+  clearInterval(timer);
+  timer = null;
+  $("clock").hidden = true;
+  $("clock").classList.remove("low");
+  $("timerBtn").textContent = "⏱ Start Timer";
+}
+function toggleTimer() {
+  if (timer) return stopTimer();
+  if (game.over) return;
+  stopTimer(); // clears an earlier "Time's up!"
+  endsAt = Date.now() + timerSeconds() * 1000;
+  let shown;
+  const tick = () => {
+    const left = Math.ceil((endsAt - Date.now()) / 1000);
+    if (left === shown) return;
+    shown = left;
+    const clock = $("clock");
+    if (left > 0) {
+      clock.textContent = `⏱ ${left}`;
+      clock.classList.toggle("low", left <= 5);
+      if (left <= 5) chime([880]);
+      return;
+    }
+    // Leave the message up; the presenter still decides whether to pass.
+    clearInterval(timer);
+    timer = null;
+    clock.textContent = "⏰ Time's up!";
+    clock.classList.add("low");
+    $("timerBtn").textContent = "⏱ Start Timer";
+    chime([392, 330, 262], "square");
+  };
+  $("clock").hidden = false;
+  $("timerBtn").textContent = "⏹ Stop Timer";
+  timer = setInterval(tick, 100);
+  tick();
+}
+
 /* ---------- actions ---------- */
 function commit(change) {
+  stopTimer();
   history.push(JSON.stringify(game));
   if (history.length > 500) history.shift();
   change();
@@ -305,6 +369,7 @@ function next() {
 }
 function undo() {
   if (!history.length) return;
+  stopTimer();
   game = JSON.parse(history.pop());
   save();
   render();
@@ -326,6 +391,7 @@ function el(tag, cls, text) {
   return e;
 }
 function show(name) {
+  stopTimer();
   screen = name;
   for (const id of ["setup", "game", "ended", "results"]) $(id).hidden = id !== name;
   window.scrollTo(0, 0);
@@ -414,6 +480,8 @@ function renderGame() {
   }
   $("correctBtn").disabled = $("wrongBtn").disabled = game.over;
   $("nextBtn").disabled = !game.over;
+  $("timerBtn").disabled = game.over;
+  $("seconds").value = timerSeconds();
   $("undoBtn").disabled = !history.length;
 }
 
@@ -568,6 +636,13 @@ $("correctBtn").onclick = correct;
 $("wrongBtn").onclick = wrong;
 $("nextBtn").onclick = next;
 $("undoBtn").onclick = undo;
+$("timerBtn").onclick = toggleTimer;
+$("seconds").onchange = () => {
+  setup.seconds = +$("seconds").value;
+  stopTimer();
+  save();
+  $("seconds").blur(); // so keyboard shortcuts work again
+};
 $("endBtn").onclick = () => ask("End the competition?", () => show("ended"));
 $("resumeBtn").onclick = $("resume2Btn").onclick = () => show("game");
 $("revealBtn").onclick = () => {
@@ -605,7 +680,7 @@ $("fsBtn").onclick = toggleFullscreen;
 
 document.addEventListener("keydown", e => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || $("confirmDlg").open) return;
-  if (e.target.matches("input")) return;
+  if (e.target.matches("input, select")) return;
   const k = e.key.toLowerCase();
   if (k === "f" && !$("fsBtn").hidden) toggleFullscreen();
   if (screen !== "game") return;
@@ -613,6 +688,7 @@ document.addEventListener("keydown", e => {
   else if (k === "w") wrong();
   else if (k === "n") next();
   else if (k === "u") undo();
+  else if (k === "t") toggleTimer();
 });
 
 load();
